@@ -162,7 +162,7 @@ th{color:var(--ink2);font-weight:600}
 <div class="foot incl"><b>* The Case subscription currently includes:</b>
 <ul>
 <li><b>Answers:</b> troubleshooting answers from your plant's own manuals, files, PLC programs and past fixes, with the source and page cited. Takes photos and files, including from a phone.</li>
-<li><b>PLC and recordings:</b> traces signals through Emerson/GE and Rockwell PLC exports. Automatically analyzes recordings from triggered events, finds which signal dropped first, and opens a ticket with where to start.</li>
+<li><b>PLC and recordings:</b> traces signals through PLC exports. Automatically analyzes recordings from triggered events, finds which signal dropped first, and opens a ticket with where to start.</li>
 <li><b>Tickets and fixes:</b> tracks each problem from open to fixed, with manager-approved fixes, and shows when the same problem was fixed before and how.</li>
 <li><b>Downtime:</b> records when a line went down and came back up, and ranks problems by cost, time or count, with a CSV download.</li>
 <li><b>Library:</b> searches PDFs, scans, Office files, emails and CAD drawings, organized by line and section, with old versions kept.</li>
@@ -178,8 +178,6 @@ th{color:var(--ink2);font-weight:600}
 @media print{
 /* --u is one layout pixel: the slide scales to the printable area, whatever margins are chosen */
 :root{--u:min(100vw/1056,100vh/816)}
-/* Safari takes vw and vh from the window, not the paper, and lays letter landscape out about 990px wide */
-@supports (font:-apple-system-body){:root{--u:.92px}}
 *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{background:#fff;color:var(--ink)}
 /* the printout is one full-page slide: navy title band, cards, navy footer */
@@ -234,6 +232,13 @@ th{background:#0B3065;color:#fff;border:0;padding:calc(7*var(--u)) calc(8*var(--
 p.foot{margin-top:calc(4*var(--u))}
 a,.foot a{color:inherit}
 #print-foot{display:block;flex:none;margin:auto 0 0;padding:calc(6*var(--u)) calc(38*var(--u)) calc(7*var(--u));background:#0B3065;color:#fff;font-size:calc(9.5*var(--u))}
+/* Safari (Mac and iPhone) takes vw and vh from the window, not the paper. It does shrink wide pages to fit,
+   so give it a fixed slide, wide enough that the height still fits once margins are added */
+@supports (font:-apple-system-body){
+:root{--u:1px}
+html{-webkit-text-size-adjust:100%}
+body{width:1120px;height:806px;overflow:visible}
+}
 }
 </style>
 
