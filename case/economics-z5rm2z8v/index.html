@@ -103,7 +103,6 @@ th{color:var(--ink2);font-weight:600}
   <aside class="panel">
     <h2>Downtime</h2>
     <div class="field"><label for="hrs">Unplanned downtime<small>hours per month, per line</small></label><input id="hrs" type="number" min="0" max="730" step="0.5" value="36"></div>
-    <div class="field"><label for="avail">Availability<small>%, counting unplanned downtime only</small></label><input id="avail" type="number" min="0" max="100" step="0.1" value="95.1"></div>
     <div class="field"><label for="rate">Cost of downtime<small>$ per hour</small></label><input id="rate" type="number" min="0" step="1000" value="30000"></div>
     <div class="field"><label for="red">Reduction with Case<small>% of downtime avoided</small></label><input id="red" type="number" min="0" max="100" step="5" value="20"></div>
     <p class="hint">Conservative estimate: HST expects &gt;50% reduction in troubleshooting time.</p>
@@ -167,7 +166,7 @@ th{color:var(--ink2);font-weight:600}
 <li><b>Downtime:</b> records when a line went down and came back up, and ranks problems by cost, time or count, with a CSV download.</li>
 <li><b>Library:</b> searches PDFs, scans, Office files, emails and CAD drawings, organized by line and section, with old versions kept.</li>
 </ul></div>
-<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription is priced per line; hardware is sized at about 10 lines per server; all Case costs are launch customer pricing; additional line and server prices are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription is priced per line; hardware is sized at about 10 lines per server; all Case costs are launch customer pricing; additional line and server prices are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
 
 <p id="print-foot"></p>
 <style>
@@ -334,19 +333,16 @@ function render(){const p=read();const r=model(p);
   $("sized").textContent=p.lines+(p.lines===1?" line: ":" lines: ")+r.servers+(r.servers===1?" server, ":" servers, ")+full(r.subY1)+" a month"+(r.subY2!==r.subY1?" in year 1, then "+full(r.subY2):"");
   drawMonth(r,p);drawWaterfall(r);drawBars(r);drawTable(r,p);
   $("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime.";}
-// availability and downtime are two views of the same number: 24 h/day = 730 h/month
+// most hours a line can be down in a month
 const MONTH_H=730;
-const syncAvail=()=>{const h=parseFloat($("hrs").value);$("avail").value=+(100*(1-Math.min(MONTH_H,Math.max(0,isFinite(h)?h:defaults.hrs))/MONTH_H)).toFixed(1)};
-$("hrs").addEventListener("input",syncAvail);
-$("avail").addEventListener("input",()=>{const a=parseFloat($("avail").value);if(!isFinite(a))return;$("hrs").value=+(MONTH_H*(1-Math.min(100,Math.max(0,a))/100)).toFixed(1);render()});
 ids.forEach(k=>$(k).addEventListener("input",render));
-$("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});syncAvail();render()});
+$("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
 function calculate(){render();if(document.activeElement)document.activeElement.blur();
   const k=document.querySelector(".kpis"),t=k.getBoundingClientRect().top,calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(t<0||t>innerHeight*0.6)k.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
   if(!calm)k.animate([{opacity:.3},{opacity:1}],{duration:450})}
 $("go").addEventListener("click",calculate);
-[...ids,"avail"].forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
+ids.forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
 render();
 
@@ -355,7 +351,7 @@ function printInputs(){
   const p=read(),box=$("print-inputs"),dl=document.createElement("dl"),h=document.createElement("h2"),x=document.createElement("span");
   document.querySelectorAll("aside .field").forEach(f=>{
     const input=f.querySelector("input"),label=f.querySelector("label"),unit=label.querySelector("small").textContent;
-    const v=input.id==="avail"?parseFloat((100*(1-p.hrs/MONTH_H)).toFixed(1)):p[input.id],num=v.toLocaleString("en-US");
+    const v=p[input.id],num=v.toLocaleString("en-US");
     const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
     dt.textContent=label.firstChild.textContent+" ("+unit.replace(/^[$%],? ?(of )?/,"")+")";
     dd.textContent=unit[0]==="$"?"$"+num:unit[0]==="%"?num+"%":num;
