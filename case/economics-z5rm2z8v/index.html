@@ -25,7 +25,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 <header>
   <div>
   <h1>Case downtime economics: example production line</h1>
-  <p>Change any input and the charts follow. Case costs shown, including additional lines and servers, are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Pricing for additional lines and additional servers is estimated; each is quoted as a fixed bid before work starts.</p>
+  <p><span class="screen">Change any input and the charts follow. </span>Case costs shown, including additional lines and servers, are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Pricing for additional lines and additional servers is estimated; each is quoted as a fixed bid before work starts.</p>
   </div>
   <button class="btn" id="print" type="button">Print or save as PDF</button>
 </header>
@@ -178,7 +178,7 @@ th{color:var(--ink2);font-weight:600}
 @media print{
 *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{background:#fff;color:#000}
-#print,#reset,.tip,aside.panel{display:none!important}
+#print,#reset,.tip,aside.panel,.screen,.next,.chart:has(#wf){display:none!important}
 header,.wrap,.next,.foot{max-width:none;margin:0;padding:0}
 header{display:block}
 h1{font-size:18px;margin:0 0 2px;color:#000}
@@ -186,35 +186,38 @@ header p{font-size:10px;line-height:1.3;max-width:none;color:#000}
 #print-inputs{display:block;margin:6px 0;padding:5px 10px;border:1px solid #ccc;border-radius:6px;font-size:10px;line-height:1.3}
 #print-inputs h2{margin:0 0 2px;font-size:11px}
 #print-inputs h2 span{font-weight:400}
-#print-inputs dl{columns:2;column-gap:28px;margin:0}
+#print-inputs dl{columns:3;column-gap:22px;margin:0;font-size:9px}
 #print-inputs dl div{display:flex;justify-content:space-between;gap:8px;break-inside:avoid}
 #print-inputs dd{margin:0;font-weight:700}
 .wrap{display:block}
-.kpis{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}
-.kpi{padding:4px 10px;break-inside:avoid}
-.kpi .l,.kpi .s{font-size:10px}
+.kpis{grid-template-columns:2fr 3fr;gap:8px;margin-bottom:6px}
+.kpi{padding:3px 10px;break-inside:avoid;display:flex;align-items:baseline;gap:8px}
+.kpi .l,.kpi .s{font-size:10px;white-space:nowrap}
 .kpi .v{font-size:17px;margin:0;color:#000!important}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
 .chart{padding:6px 10px;break-inside:avoid}
 .chart h3{font-size:12px;margin:0 0 1px}
 .chart .note{font-size:9.5px;margin:0 0 2px}
-.chart svg{width:100%;height:auto;max-height:222px}
+.chart svg{width:100%;height:auto;max-height:200px}
+#bars{margin-bottom:-18px}
+#bars text{font-size:16px}
+#bars text.lg{font-size:11.5px}
 .pay{font-size:13px!important;margin:0 0 1px!important}
 .pay b{font-size:16px;color:#000}
-.say{font-size:10.5px;margin:0 0 4px;max-width:none}
+.say{font-size:10.5px;margin:0 0 4px;max-width:none;white-space:normal}
 .strip .col{height:46px}
 .strip span{font-size:9px;margin:0}
 .key{margin:3px 0 0;font-size:10px;gap:2px 24px}
 .key small{font-size:9px}
 .key i{width:10px;height:10px}
-.chart:has(#tbl){break-before:page}
-table{font-size:11px}
-th,td{padding:4px 8px}
-.next{margin:10px 0;font-size:11px;break-inside:avoid}
-.next div{padding:8px 10px}
-.foot{font-size:10px;margin-bottom:6px;break-inside:avoid}
-a,.next a,.foot a{color:#000}
-#print-foot{display:block;margin:10px 0 0;padding-top:6px;border-top:1px solid #ccc;font-size:10px}
+.chart:has(#tbl){grid-column:auto}
+table{font-size:10.5px}
+th,td{padding:8px 4px;white-space:nowrap}
+.foot{font-size:9px;line-height:1.3;margin:5px 0 0}
+.incl ul{margin:0;padding-left:14px}
+.incl li{margin:0}
+a,.foot a{color:#000}
+#print-foot{display:block;margin:5px 0 0;padding-top:4px;border-top:1px solid #ccc;font-size:9.5px}
 }
 </style>
 
@@ -294,7 +297,7 @@ function drawBars(r){
     name.split("\n").forEach((ln,k)=>svg.appendChild(el("text",{x:xc,y:y0+16+k*14,"text-anchor":"middle","font-size":11.5,fill:ink2},ln)))});
   svg.appendChild(el("line",{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:axis}));
   // legend
-  [[230,0.4,"12 months"],[150,0.7,"24 months"],[70,1,"36 months"]].forEach(([dx,op,lab])=>{svg.appendChild(el("rect",{x:x1-dx,y:8,width:12,height:12,fill:css("--blue"),opacity:op,rx:2}));svg.appendChild(el("text",{x:x1-dx+17,y:18,"font-size":12,fill:ink2},lab))});
+  [[230,0.4,"12 months"],[150,0.7,"24 months"],[70,1,"36 months"]].forEach(([dx,op,lab])=>{svg.appendChild(el("rect",{x:x1-dx,y:8,width:12,height:12,fill:css("--blue"),opacity:op,rx:2}));svg.appendChild(el("text",{x:x1-dx+17,y:18,"font-size":12,fill:ink2,class:"lg"},lab))});
 }
 
 function drawMonth(r,p){
@@ -362,7 +365,7 @@ function printInputs(){
 }
 addEventListener("beforeprint",()=>{
   document.documentElement.classList.add("printing");render();printInputs();
-  $("print-foot").textContent="HST Engineering, LLC \u00b7 hst-eng.com \u00b7 printed "+new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})+" \u00b7 "+location.origin+location.pathname;
+  $("print-foot").textContent="HST Engineering, LLC \u00b7 hst-eng.com \u00b7 printed "+new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})+" \u00b7 "+location.origin+location.pathname+" \u00b7 "+document.querySelector(".next a").textContent;
 });
 addEventListener("afterprint",()=>{document.documentElement.classList.remove("printing");render()});
 $("print").addEventListener("click",()=>window.print());
