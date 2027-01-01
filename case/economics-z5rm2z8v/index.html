@@ -16,13 +16,18 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:va
 <body>
 
 <style>
-header{padding:28px 32px 10px;max-width:1500px;margin:0 auto}
+header{padding:28px 32px 10px;max-width:1500px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+#print{flex:none}
+@media (max-width:980px){header{flex-direction:column;gap:12px}#print{align-self:flex-end}}
 h1{margin:0 0 6px;font-size:26px;color:var(--navy)}
 header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 </style>
 <header>
+  <div>
   <h1>Case downtime economics: example production line</h1>
   <p>Change any input and the charts follow. Case costs shown, including additional lines and servers, are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Pricing for additional lines and additional servers is estimated; each is quoted as a fixed bid before work starts.</p>
+  </div>
+  <button class="btn" id="print" type="button">Print or save as PDF</button>
 </header>
 
 <style>
@@ -93,6 +98,7 @@ th{color:var(--ink2);font-weight:600}
 .incl li{margin:2px 0}
 </style>
 
+<div id="print-inputs"></div>
 <div class="wrap">
   <aside class="panel">
     <h2>Downtime</h2>
@@ -162,6 +168,55 @@ th{color:var(--ink2);font-weight:600}
 <li><b>Library:</b> searches PDFs, scans, Office files, emails and CAD drawings, organized by line and section, with old versions kept.</li>
 </ul></div>
 <p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription is priced per line; hardware is sized at about 10 lines per server; all Case costs are launch customer pricing; additional line and server prices are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
+
+<p id="print-foot"></p>
+<style>
+#print-inputs,#print-foot{display:none}
+/* light palette while printing, so charts drawn in dark mode still print on white */
+:root.printing{--navy:#0B3065;--grey:#6B6E73;--ink:#000;--ink2:#000;--grid:#ddd;--axis:#aaa;--surface:#fff;--page:#fff;--blue:#257de0;--aqua:#00b894;--orange:#f47230}
+@page{size:letter landscape;margin:0.5in}
+@media print{
+*{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{background:#fff;color:#000}
+#print,#reset,.tip,aside.panel{display:none!important}
+header,.wrap,.next,.foot{max-width:none;margin:0;padding:0}
+header{display:block}
+h1{font-size:18px;margin:0 0 2px;color:#000}
+header p{font-size:10px;line-height:1.3;max-width:none;color:#000}
+#print-inputs{display:block;margin:6px 0;padding:5px 10px;border:1px solid #ccc;border-radius:6px;font-size:10px;line-height:1.3}
+#print-inputs h2{margin:0 0 2px;font-size:11px}
+#print-inputs h2 span{font-weight:400}
+#print-inputs dl{columns:2;column-gap:28px;margin:0}
+#print-inputs dl div{display:flex;justify-content:space-between;gap:8px;break-inside:avoid}
+#print-inputs dd{margin:0;font-weight:700}
+.wrap{display:block}
+.kpis{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}
+.kpi{padding:4px 10px;break-inside:avoid}
+.kpi .l,.kpi .s{font-size:10px}
+.kpi .v{font-size:17px;margin:0;color:#000!important}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.chart{padding:6px 10px;break-inside:avoid}
+.chart h3{font-size:12px;margin:0 0 1px}
+.chart .note{font-size:9.5px;margin:0 0 2px}
+.chart svg{width:100%;height:auto;max-height:222px}
+.pay{font-size:13px!important;margin:0 0 1px!important}
+.pay b{font-size:16px;color:#000}
+.say{font-size:10.5px;margin:0 0 4px;max-width:none}
+.strip .col{height:46px}
+.strip span{font-size:9px;margin:0}
+.key{margin:3px 0 0;font-size:10px;gap:2px 24px}
+.key small{font-size:9px}
+.key i{width:10px;height:10px}
+.chart:has(#tbl){break-before:page}
+table{font-size:11px}
+th,td{padding:4px 8px}
+.next{margin:10px 0;font-size:11px;break-inside:avoid}
+.next div{padding:8px 10px}
+.foot{font-size:10px;margin-bottom:6px;break-inside:avoid}
+a,.next a,.foot a{color:#000}
+#print-foot{display:block;margin:10px 0 0;padding-top:6px;border-top:1px solid #ccc;font-size:10px}
+}
+</style>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -291,6 +346,26 @@ $("go").addEventListener("click",calculate);
 [...ids,"avail"].forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
 render();
+
+// ---------- print ----------
+function printInputs(){
+  const p=read(),box=$("print-inputs"),dl=document.createElement("dl"),h=document.createElement("h2"),x=document.createElement("span");
+  document.querySelectorAll("aside .field").forEach(f=>{
+    const input=f.querySelector("input"),label=f.querySelector("label"),unit=label.querySelector("small").textContent;
+    const v=input.id==="avail"?parseFloat((100*(1-p.hrs/MONTH_H)).toFixed(1)):p[input.id],num=v.toLocaleString("en-US");
+    const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=label.firstChild.textContent+" ("+unit.replace(/^[$%],? ?(of )?/,"")+")";
+    dd.textContent=unit[0]==="$"?"$"+num:unit[0]==="%"?num+"%":num;
+    row.append(dt,dd);dl.append(row)});
+  h.textContent="Inputs used ";x.textContent="\u00b7 "+$("sized").textContent;h.append(x);
+  box.replaceChildren(h,dl);
+}
+addEventListener("beforeprint",()=>{
+  document.documentElement.classList.add("printing");render();printInputs();
+  $("print-foot").textContent="HST Engineering, LLC \u00b7 hst-eng.com \u00b7 printed "+new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})+" \u00b7 "+location.origin+location.pathname;
+});
+addEventListener("afterprint",()=>{document.documentElement.classList.remove("printing");render()});
+$("print").addEventListener("click",()=>window.print());
 </script>
 </body>
 </html>
