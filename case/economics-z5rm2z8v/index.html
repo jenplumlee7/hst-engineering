@@ -38,6 +38,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 hr{border:0;border-top:1px solid var(--grid);margin:14px 0}
 .btn{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
 .btn:hover{border-color:var(--ink2)}
+.btn.go{background:#257de0;border-color:#257de0;color:#fff;font-weight:600;margin-right:6px}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
 .kpi{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:14px 16px}
 .kpi .l{font-size:12.5px;color:var(--ink2)}
@@ -82,6 +83,7 @@ th{color:var(--ink2);font-weight:600}
     <div class="field"><label for="sub2">Software, years 2–3<small>$ per month, per node</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
     <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
     <hr>
+    <button class="btn go" id="go" type="button">Calculate</button>
     <button class="btn" id="reset" type="button">Reset to defaults</button>
   </aside>
 
@@ -250,6 +252,12 @@ function render(){const p=read();const r=model(p);
   const payM=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,r.saveFull);$("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime; at the reduction entered, that is earned back in about "+(payM<1?"the first month":payM.toFixed(1)+" months")+".";}
 ids.forEach(k=>$(k).addEventListener("input",render));
 $("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
+function calculate(){render();if(document.activeElement)document.activeElement.blur();
+  const k=document.querySelector(".kpis"),t=k.getBoundingClientRect().top,calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(t<0||t>innerHeight*0.6)k.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
+  if(!calm)k.animate([{opacity:.3},{opacity:1}],{duration:450})}
+$("go").addEventListener("click",calculate);
+ids.forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
 render();
 </script>
