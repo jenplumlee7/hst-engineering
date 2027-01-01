@@ -222,7 +222,6 @@ function drawCum(r,p){
     const path=el("path",{d,fill:"none",stroke:col,"stroke-width":2.5});svg.appendChild(path);hover(path,name+" at 36 months: "+fmt(arr[36]));
     let ly=Y(arr[36]);for(const o of labelsY){if(Math.abs(ly-o)<30)ly=o+30}labelsY.push(ly);
     svg.appendChild(el("text",{x:x1+10,y:ly+4,"font-size":12.5,"font-weight":700,fill:col},name+": "+fmt(arr[36])))});
-  svg.appendChild(el("text",{x:x1+10,y:Y(0)+4,"font-size":12.5,"font-weight":700,fill:ink2},"Do nothing: $0"));
   // hover crosshair
   const vline=el("line",{x1:0,x2:0,y1:y1,y2:y0,stroke:axis,"stroke-dasharray":"3 3",opacity:0});svg.appendChild(vline);
   svg.addEventListener("pointermove",e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const m=Math.round((q.x-x0)/(x1-x0)*36);if(m<0||m>36||q.x<x0){vline.setAttribute("opacity",0);tip.style.opacity=0;return}
@@ -252,8 +251,7 @@ function drawTable(r,p){
   const rows=[["Downtime cost today",fmt(r.monthly*12)+" / yr",fmt(r.monthly*24)+" / 2 yr",fmt(r.monthly*36)+" / 3 yr"],
     ["Downtime avoided with Case ("+p.red+"%)",fmt(r.y1.avoided),fmt(r.y1.avoided+r.saveFull*12),fmt(r.y1.avoided+r.saveFull*24)],
     ["Case cost",fmt(r.y1.node+r.y1.onb+r.y1.sub),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*12),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*24)],
-    ["Case, net benefit",fmt(r.casePath[12]),fmt(r.casePath[24]),fmt(r.casePath[36])],
-    ["Do nothing","$0","$0","$0"]];
+    ["Case, net benefit",fmt(r.casePath[12]),fmt(r.casePath[24]),fmt(r.casePath[36])]];
   t.innerHTML="<tr><th></th><th>12 months</th><th>24 months</th><th>36 months</th></tr>"+rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td>"+r[3]+"</td></tr>").join("");
 }
 
