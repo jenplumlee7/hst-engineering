@@ -33,6 +33,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 .field{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;margin:0 0 10px}
 .field label{font-size:13.5px;color:var(--ink)}
 .field small{display:block;color:var(--ink2);font-size:11.5px}
+.hint{margin:-4px 0 12px;font-size:11.5px;color:var(--ink2)}
 .field input{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--axis);border-radius:6px;background:var(--surface);color:var(--ink);text-align:right}
 .field input:focus{outline:2px solid var(--blue);border-color:transparent}
 .fold summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:4px 0}
@@ -89,9 +90,11 @@ th{color:var(--ink2);font-weight:600}
 <div class="wrap">
   <aside class="panel">
     <h2>Downtime</h2>
-    <div class="field"><label for="hrs">Unplanned downtime<small>hours per month, per line</small></label><input id="hrs" type="number" min="0" step="0.5" value="10"></div>
+    <div class="field"><label for="hrs">Unplanned downtime<small>hours per month, per line</small></label><input id="hrs" type="number" min="0" max="730" step="0.5" value="36"></div>
+    <div class="field"><label for="avail">Inherent availability<small>%, at 24-hour operation</small></label><input id="avail" type="number" min="0" max="100" step="0.1" value="95.1"></div>
     <div class="field"><label for="rate">Cost of downtime<small>$ per hour</small></label><input id="rate" type="number" min="0" step="1000" value="30000"></div>
-    <div class="field"><label for="red">Reduction with Case<small>% of downtime avoided</small></label><input id="red" type="number" min="0" max="100" step="5" value="50"></div>
+    <div class="field"><label for="red">Reduction with Case<small>% of downtime avoided</small></label><input id="red" type="number" min="0" max="100" step="5" value="20"></div>
+    <p class="hint">Conservative estimate: HST expects &gt;50% reduction in troubleshooting time.</p>
     <div class="field"><label for="lines">Lines in scope<small>same profile each</small></label><input id="lines" type="number" min="1" max="30" step="1" value="1"></div>
     <hr>
     <details class="fold">
@@ -140,17 +143,17 @@ th{color:var(--ink2);font-weight:600}
 <div class="next"><div><b>Want to run this with your plant's numbers?</b><br>Email <!--email_off--><a href="mailto:cody@hst-eng.com">cody@hst-eng.com</a><!--/email_off--> and we'll go through it with you.</div></div>
 <div class="tip" id="tip"></div>
 
-<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and onboarding in month 1; Case software covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and onboarding in month 1; Case software covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
 
 <script>
 const $=id=>document.getElementById(id);
 const ids=["hrs","rate","red","lines","node","onb1","onbn","sub1","sub2","ramp"];
-const defaults={hrs:10,rate:30000,red:50,lines:1,node:50000,onb1:10000,onbn:10000,sub1:5000,sub2:5000,ramp:0};
+const defaults={hrs:36,rate:30000,red:20,lines:1,node:50000,onb1:10000,onbn:10000,sub1:5000,sub2:5000,ramp:0};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(a/1e6).toFixed(a>=1e7?1:2)+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
 const fmtAx=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(+(a/1e6).toFixed(1))+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
 
-function read(){const o={};for(const k of ids){o[k]=parseFloat($(k).value);if(!isFinite(o[k]))o[k]=defaults[k]}return o}
+function read(){const o={};for(const k of ids){o[k]=parseFloat($(k).value);if(!isFinite(o[k]))o[k]=defaults[k]}o.hrs=Math.min(MONTH_H,Math.max(0,o.hrs));return o}
 
 function model(p){
   const monthly=p.hrs*p.rate*p.lines;               // downtime cost per month
@@ -169,7 +172,7 @@ function model(p){
 const NS="http://www.w3.org/2000/svg";
 function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
 function clear(s){while(s.firstChild)s.removeChild(s.firstChild)}
-function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const m=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:n<=6?6:n<=8?8:10;return m*p}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const m=n<=1?1:n<=2?2:n<=2.5?2.5:n<=4?4:n<=5?5:n<=6?6:n<=8?8:10;return m*p}
 function yAxis(svg,x0,x1,y0,y1,lo,hi,steps){
   const g=el("g",{});const grid=css("--grid"),ink2=css("--ink2");
   for(let i=0;i<=steps;i++){const v=lo+(hi-lo)*i/steps;const y=y0-(v-lo)/(hi-lo)*(y0-y1);
@@ -247,14 +250,19 @@ function render(){const p=read();const r=model(p);
   $("k1").textContent=fmt(r.casePath[36]);const hrsPay=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,p.rate);$("k1s").textContent="36 months; "+fmt(r.casePath[12])+" at 12, "+fmt(r.casePath[24])+" at 24. Year-1 cost = "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime";
   drawMonth(r,p);drawWaterfall(r);drawBars(r);drawTable(r,p);
   $("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime.";}
+// availability and downtime are two views of the same number: 24 h/day = 730 h/month
+const MONTH_H=730;
+const syncAvail=()=>{const h=parseFloat($("hrs").value);$("avail").value=+(100*(1-Math.min(MONTH_H,Math.max(0,isFinite(h)?h:defaults.hrs))/MONTH_H)).toFixed(1)};
+$("hrs").addEventListener("input",syncAvail);
+$("avail").addEventListener("input",()=>{const a=parseFloat($("avail").value);if(!isFinite(a))return;$("hrs").value=+(MONTH_H*(1-Math.min(100,Math.max(0,a))/100)).toFixed(1);render()});
 ids.forEach(k=>$(k).addEventListener("input",render));
-$("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
+$("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});syncAvail();render()});
 function calculate(){render();if(document.activeElement)document.activeElement.blur();
   const k=document.querySelector(".kpis"),t=k.getBoundingClientRect().top,calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(t<0||t>innerHeight*0.6)k.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
   if(!calm)k.animate([{opacity:.3},{opacity:1}],{duration:450})}
 $("go").addEventListener("click",calculate);
-ids.forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
+[...ids,"avail"].forEach(k=>$(k).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate()}}));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
 render();
 </script>
