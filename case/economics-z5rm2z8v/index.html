@@ -58,7 +58,7 @@ hr{border:0;border-top:1px solid var(--grid);margin:14px 0}
 .chart svg{width:100%;height:auto;display:block}
 .wide{grid-column:1 / -1}
 .pay{margin:0 0 6px!important;font-size:18px!important}
-.pay b{font-size:34px;color:var(--blue);margin-right:4px}
+.pay b{font-size:34px;color:var(--blue);margin-left:2px;white-space:nowrap}
 .say{margin:0 0 14px;font-size:15px;max-width:900px}
 .strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
 .strip i{height:46px;border-radius:4px}
@@ -240,9 +240,9 @@ function drawMonth(r,p){
   let pay=Infinity,sum=0;
   for(let m=1;m<=12;m++){const v=p.ramp>0&&m<=p.ramp?r.saveFull*m/p.ramp:r.saveFull;if(v>0&&sum+v>=cost){pay=m-1+(cost-sum)/v;break}sum+=v}
   const ok=isFinite(pay),n=pay<0.1?"Under 0.1":pay.toFixed(1);
-  $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":"<b>"+(ok?n:"Over 12")+" months</b> - Case payback period";
-  const rate=fmt(r.saveFull)+" of downtime avoided each month"+(p.ramp>0?" once ramped up":"");
-  $("mon").textContent=r.saveFull<=0?"No downtime is avoided, so there are no savings to cover the cost.":ok?"Case costs "+fmt(cost)+" for the entire first year. With "+rate+", it is paid off in "+n.toLowerCase()+" months. The rest of the year is net benefit.":"Case costs "+fmt(cost)+" for the entire first year. With "+rate+", the first year of savings does not cover it.";
+  $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":ok?"Pays for itself in <b>"+n.toLowerCase()+" months</b>":"Does not pay for itself in the first year";
+  const ramped=p.ramp>0?" once ramped up":"";
+  $("mon").textContent=r.saveFull<=0?"No downtime is avoided, so there are no savings to cover the cost.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+ramped+". The entire first year of Case costs "+fmt(cost)+".";
   let cells="",nums="";
   for(let m=1;m<=12;m++){const g=Math.max(0,Math.min(1,pay-(m-1)))*100;cells+='<i style="background:linear-gradient(90deg,var(--grey) '+g+'%,var(--blue) '+g+'%)"></i>';nums+="<span>"+m+"</span>"}
   $("mo").innerHTML='<div class="strip" role="img" aria-label="First 12 months of savings: the part that pays for Case, then net benefit">'+cells+nums+'</div>'
