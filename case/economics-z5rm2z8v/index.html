@@ -226,7 +226,7 @@ function drawCum(r,p){
 function drawMonth(r,p){
   const save=r.saveFull,cost=r.y1.node+r.y1.onb+r.y1.sub,left=save-cost,max=Math.max(save,cost,1),mths=cost/Math.max(1,save);
   const full=p.ramp>0?" at full effect":"";
-  $("moh").textContent=save<=0?"No downtime avoided at these inputs":left>=0?"Case pays for itself in one month"+full:"First-year Case cost equals "+mths.toFixed(1)+" months of avoided downtime"+full;
+  $("moh").textContent=save<=0?"No payback at these inputs":(mths>12?"Over 12":mths<0.1?"Under 0.1":mths.toFixed(1))+" months - Case payback period";
   $("mon").textContent="One month of avoided downtime"+full+", against everything Case costs in the first year.";
   const w=v=>(100*v/max)+"%";
   const seg=(v,c,o)=>v>0?'<i style="width:'+w(v)+';background:var('+c+');opacity:'+o+'"></i>':"";
