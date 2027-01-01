@@ -61,7 +61,7 @@ hr{border:0;border-top:1px solid var(--grid);margin:14px 0}
 .wide{grid-column:1 / -1}
 .pay{margin:0 0 6px!important;font-size:18px!important}
 .pay b{font-size:34px;color:var(--blue);margin-left:2px;white-space:nowrap}
-.say{margin:0 0 14px;font-size:15px;max-width:900px}
+.say{white-space:pre-line;margin:0 0 14px;font-size:15px;max-width:900px}
 .strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
 .strip .col{height:120px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px;overflow:hidden}
 .strip .col i{display:block;flex:none}
@@ -91,7 +91,7 @@ th{color:var(--ink2);font-weight:600}
   <aside class="panel">
     <h2>Downtime</h2>
     <div class="field"><label for="hrs">Unplanned downtime<small>hours per month, per line</small></label><input id="hrs" type="number" min="0" max="730" step="0.5" value="36"></div>
-    <div class="field"><label for="avail">Inherent availability<small>%, at 24-hour operation</small></label><input id="avail" type="number" min="0" max="100" step="0.1" value="95.1"></div>
+    <div class="field"><label for="avail">Availability<small>%, counting unplanned downtime only</small></label><input id="avail" type="number" min="0" max="100" step="0.1" value="95.1"></div>
     <div class="field"><label for="rate">Cost of downtime<small>$ per hour</small></label><input id="rate" type="number" min="0" step="1000" value="30000"></div>
     <div class="field"><label for="red">Reduction with Case<small>% of downtime avoided</small></label><input id="red" type="number" min="0" max="100" step="5" value="20"></div>
     <p class="hint">Conservative estimate: HST expects &gt;50% reduction in troubleshooting time.</p>
@@ -100,10 +100,10 @@ th{color:var(--ink2);font-weight:600}
     <details class="fold">
     <summary><h2>Case costs<small>Launch customer pricing</small></h2></summary>
     <div class="field"><label for="node">Dedicated hardware<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
-    <div class="field"><label for="onb1">First line onboarding<small>$ once</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, estimated</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="sub1">Software, year 1<small>$ per month</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
-    <div class="field"><label for="sub2">Software, years 2–3<small>$ per month</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="onb1">First line setup<small>$ once</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="onbn">Each additional line<small>$ setup, estimated</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="sub1">Subscription, year 1<small>$ per month</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="sub2">Subscription, yrs 2–3<small>$ per month</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
     <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
     </details>
     <hr>
@@ -143,7 +143,8 @@ th{color:var(--ink2);font-weight:600}
 <div class="next"><div><b>Want to run this with your plant's numbers?</b><br>Email <!--email_off--><a href="mailto:cody@hst-eng.com">cody@hst-eng.com</a><!--/email_off--> and we'll go through it with you.</div></div>
 <div class="tip" id="tip"></div>
 
-<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and onboarding in month 1; Case software covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot" style="padding-bottom:10px">* The Case subscription currently includes answers from your plant's own documents, citing the manual and page; a searchable record of every fix, by line and section; repair history that carries into future answers; and recurring problems ranked by what they cost the plant.</p>
+<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -185,7 +186,7 @@ function hover(node,text){node.addEventListener("pointerenter",e=>{tip.textConte
 
 function drawWaterfall(r){
   const svg=$("wf");clear(svg);
-  const steps=[["Downtime\navoided",r.y1.avoided,css("--blue")],["Hardware",-r.y1.node,css("--grey")],["Onboarding",-r.y1.onb,css("--grey")],["Software\n12 mo",-r.y1.sub,css("--grey")],["Net\n12 mo",r.y1.net,css("--navy"),true]];
+  const steps=[["Downtime\navoided",r.y1.avoided,css("--blue")],["Hardware",-r.y1.node,css("--grey")],["Setup",-r.y1.onb,css("--grey")],["Subscription\n12 mo",-r.y1.sub,css("--grey")],["Net\n12 mo",r.y1.net,css("--navy"),true]];
   const x0=70,x1=620,y0=300,y1=40;const hi=niceMax(Math.max(r.y1.avoided,1)*1.08);const lo=Math.min(0,r.y1.net*1.1);
   yAxis(svg,x0,x1,y0,y1,lo,hi,4);
   const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1);
@@ -225,7 +226,7 @@ function drawMonth(r,p){
   for(let m=1;m<=12;m++){const d=save(m)-sub;if(d>0&&bal+d>=0){pay=m-1+Math.max(0,-bal)/d;break}bal+=d}
   const ok=isFinite(pay),n=pay<0.1?"under 0.1":pay.toFixed(1);
   $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":ok?"Pays for itself in <b>"+n+" months</b>":"Does not pay for itself in the first year";
-  $("mon").textContent=(r.saveFull<=0?"No downtime is avoided at these inputs.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+(p.ramp>0?" once ramped up":"")+".")+" At launch customer pricing, it costs "+fmt(up)+" up front and "+fmt(sub)+" a month.";
+  $("mon").textContent=(r.saveFull<=0?"No downtime is avoided at these inputs.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+(p.ramp>0?" once ramped up":"")+".")+"\nUpfront cost: "+fmt(r.y1.node)+" hardware, "+fmt(r.y1.onb)+" setup. Subscription*: "+fmt(sub)+" a month.";
   // each column is one month of savings, split into what pays for Case and what is left
   let cells="",nums="",owedUp=up,owedSub=0;const H=v=>r.saveFull>0?100*v/r.saveFull:0;
   const bar=(v,c)=>v>0?'<i class="'+c+'" style="height:'+H(v)+'%"></i>':"";
@@ -233,7 +234,7 @@ function drawMonth(r,p){
     cells+='<div class="col">'+bar(v-a-b,"net")+bar(b,"up")+bar(a,"sub")+'</div>';nums+="<span>"+m+"</span>"}
   const key=(c,t,v,x)=>'<div><i class="'+c+'"></i><span>'+t+': <b>'+fmt(v)+'</b><small>'+x+'</small></span></div>';
   $("mo").innerHTML='<div class="strip" role="img" aria-label="Savings in each of the first 12 months, split into Case costs and net benefit">'+cells+nums+'</div>'
-    +'<div class="key">'+key("net","Net benefit, year one",net,"Downtime avoided, less Case costs")+key("up","Hardware and onboarding",up,"Once, in month 1")+key("sub","Software, year one",r.y1.sub,fmt(sub)+" a month for 12 months")+'</div>';
+    +'<div class="key">'+key("net","Net benefit, year one",net,"Downtime avoided, less Case costs")+key("up","Hardware and setup",up,"Once, in month 1")+key("sub","Subscription, year one",r.y1.sub,fmt(sub)+" a month for 12 months")+'</div>';
 }
 
 function drawTable(r,p){
