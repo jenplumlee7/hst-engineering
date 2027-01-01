@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HST Case: downtime economics calculator</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{--navy:#0B3065;--grey:#6B6E73;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--surface:#fff;--page:#f6f7f9;--blue:#257de0;--aqua:#00b894;--orange:#f47230;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--surface:#191919;--page:#0b0b0b;--blue:#338ced;--aqua:#00a888;--orange:#e76624;--navy:#9db7e6}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--page);line-height:1.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 32px 10px;max-width:1500px;margin:0 auto}
+h1{margin:0 0 6px;font-size:26px;color:var(--navy)}
+header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
+</style>
+<header>
+  <h1>Case downtime economics: example production line</h1>
+  <p>Change any input and the charts follow. Case figures cover the first line. Additional lines are onboarded at engineering hours, quoted as a fixed bid before work starts.</p>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:300px 1fr;gap:20px;max-width:1500px;margin:0 auto;padding:10px 32px 40px}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:18px 18px 12px}
+.panel h2{margin:0 0 10px;font-size:15px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.field{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;margin:0 0 10px}
+.field label{font-size:13.5px;color:var(--ink)}
+.field small{display:block;color:var(--ink2);font-size:11.5px}
+.field input{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--axis);border-radius:6px;background:var(--surface);color:var(--ink);text-align:right}
+.field input:focus{outline:2px solid var(--blue);border-color:transparent}
+hr{border:0;border-top:1px solid var(--grid);margin:14px 0}
+.btn{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:14px 16px}
+.kpi .l{font-size:12.5px;color:var(--ink2)}
+.kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--ink2)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:1200px){.charts{grid-template-columns:1fr}}
+.chart{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:14px 16px 10px}
+.chart h3{margin:0 0 4px;font-size:16px}
+.chart .note{font-size:12px;color:var(--ink2);margin:0 0 6px}
+.chart svg{width:100%;height:auto;display:block}
+.wide{grid-column:1 / -1}
+.mo{margin:12px 0 14px}
+.mo .r{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;margin-bottom:5px}
+.mo .r b{font-size:16px}
+.mo .b{display:flex;gap:2px;height:38px}
+.mo .b i{display:block;border-radius:3px}
+.mo small{display:block;color:var(--ink2);font-size:12px;margin-top:5px}
+.mo .left{flex:1;border:1.5px dashed var(--blue);color:var(--blue);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border-radius:3px}
+svg text{font-family:inherit}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:6px 8px;border-radius:6px;opacity:0;transform:translate(-50%,-120%);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:600}
+.foot{font-size:12px;color:var(--ink2);max-width:1500px;margin:0 auto;padding:0 32px 30px}
+</style>
+
+<div class="wrap">
+  <aside class="panel">
+    <h2>Downtime</h2>
+    <div class="field"><label for="hrs">Unplanned downtime<small>hours per month, per line</small></label><input id="hrs" type="number" min="0" step="0.5" value="10"></div>
+    <div class="field"><label for="rate">Cost of downtime<small>$ per hour</small></label><input id="rate" type="number" min="0" step="1000" value="30000"></div>
+    <div class="field"><label for="red">Reduction with Case<small>% of downtime avoided</small></label><input id="red" type="number" min="0" max="100" step="5" value="50"></div>
+    <div class="field"><label for="lines">Lines in scope<small>same profile each</small></label><input id="lines" type="number" min="1" max="30" step="1" value="1"></div>
+    <hr>
+    <h2>Case</h2>
+    <div class="field"><label for="node">Node (hardware)<small>$ once, month 3</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
+    <div class="field"><label for="onb1">First line onboarding<small>$ once, month 3</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, month 3</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="sub1">Software, year 1<small>$ per month, per node</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="sub2">Software, years 2–3<small>$ per month, per node</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
+    <hr>
+    <button class="btn" id="reset" type="button">Reset to defaults</button>
+  </aside>
+
+  <main>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Downtime cost today</div><div class="v" id="k0"></div><div class="s">per year, lines in scope</div></div>
+      <div class="kpi"><div class="l">Case, net benefit</div><div class="v" id="k1" style="color:var(--blue)"></div><div class="s" id="k1s"></div></div>
+    </div>
+
+    <div class="charts">
+      <div class="chart wide">
+        <h3 id="moh"></h3>
+        <p class="note" id="mon"></p>
+        <div id="mo"></div>
+      </div>
+      <div class="chart">
+        <h3>First 12 months with Case</h3>
+        <p class="note" id="wfnote">Downtime avoided, less Case costs, equals net benefit.</p>
+        <svg id="wf" viewBox="0 0 640 360" role="img" aria-label="Waterfall of 12-month Case economics"></svg>
+      </div>
+      <div class="chart">
+        <h3>Net benefit at 12, 24 and 36 months</h3>
+        <p class="note">Bars run lightest to darkest: 12, 24 and 36 months.</p>
+        <svg id="bars" viewBox="0 0 640 360" role="img" aria-label="Case net benefit at 12, 24 and 36 months"></svg>
+      </div>
+      <div class="chart wide">
+        <h3>Cumulative net benefit, month by month</h3>
+        <p class="note">Case node and onboarding are invoiced at acceptance in month 3.</p>
+        <svg id="cum" viewBox="0 0 1300 380" role="img" aria-label="Cumulative net benefit over 36 months with Case"></svg>
+      </div>
+      <div class="chart wide">
+        <h3>Numbers</h3>
+        <table id="tbl"></table>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+
+<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); Case software is per node and covers all lines in scope on that node. <a href="/">HST Engineering, LLC</a>.</p>
+
+<script>
+const $=id=>document.getElementById(id);
+const ids=["hrs","rate","red","lines","node","onb1","onbn","sub1","sub2","ramp"];
+const defaults={hrs:10,rate:30000,red:50,lines:1,node:50000,onb1:10000,onbn:10000,sub1:5000,sub2:5000,ramp:0};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(a/1e6).toFixed(a>=1e7?1:2)+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
+const fmtAx=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(+(a/1e6).toFixed(1))+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
+
+function read(){const o={};for(const k of ids){o[k]=parseFloat($(k).value);if(!isFinite(o[k]))o[k]=defaults[k]}return o}
+
+function model(p){
+  const monthly=p.hrs*p.rate*p.lines;               // downtime cost per month
+  const saveFull=monthly*p.red/100;
+  const save=m=>p.ramp>0&&m<=p.ramp?saveFull*(m/p.ramp):saveFull;
+  const caseCost=m=>(m<=12?p.sub1:p.sub2)+(m===3?p.node+p.onb1+p.onbn*Math.max(0,p.lines-1):0);
+  const cum=(f)=>{const a=[0];let s=0;for(let m=1;m<=36;m++){s+=f(m);a.push(s)}return a};
+  const casePath=cum(m=>save(m)-caseCost(m));
+  const y1={avoided:0,node:p.node,onb:p.onb1+p.onbn*Math.max(0,p.lines-1),sub:0};
+  for(let m=1;m<=12;m++){y1.avoided+=save(m);y1.sub+=caseCost(m)-(m===3?y1.node+y1.onb:0)}
+  y1.net=y1.avoided-y1.node-y1.onb-y1.sub;
+  return {monthly,saveFull,casePath,y1};
+}
+
+// ---------- SVG helpers ----------
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild)}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const m=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:n<=6?6:n<=8?8:10;return m*p}
+function yAxis(svg,x0,x1,y0,y1,lo,hi,steps){
+  const g=el("g",{});const grid=css("--grid"),ink2=css("--ink2");
+  for(let i=0;i<=steps;i++){const v=lo+(hi-lo)*i/steps;const y=y0-(v-lo)/(hi-lo)*(y0-y1);
+    g.appendChild(el("line",{x1:x0,x2:x1,y1:y,y2:y,stroke:grid,"stroke-width":1}));
+    g.appendChild(el("text",{x:x0-8,y:y+4,"text-anchor":"end","font-size":12,fill:ink2},fmtAx(v)))}
+  svg.appendChild(g);
+}
+const tip=$("tip");
+function hover(node,text){node.addEventListener("pointerenter",e=>{tip.textContent=text;tip.style.opacity=1});node.addEventListener("pointermove",e=>{tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px"});node.addEventListener("pointerleave",()=>tip.style.opacity=0)}
+
+function drawWaterfall(r){
+  const svg=$("wf");clear(svg);
+  const steps=[["Downtime\navoided",r.y1.avoided,css("--blue")],["Node",-r.y1.node,css("--grey")],["Onboarding",-r.y1.onb,css("--grey")],["Software\n12 mo",-r.y1.sub,css("--grey")],["Net\n12 mo",r.y1.net,css("--navy"),true]];
+  const x0=70,x1=620,y0=300,y1=40;const hi=niceMax(Math.max(r.y1.avoided,1)*1.08);const lo=Math.min(0,r.y1.net*1.1);
+  yAxis(svg,x0,x1,y0,y1,lo,hi,4);
+  const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1);
+  const n=steps.length,bw=(x1-x0)/n*0.6,gap=(x1-x0)/n;
+  let run=0;const ink=css("--ink"),ink2=css("--ink2"),axis=css("--axis");
+  steps.forEach((s,i)=>{const [name,v,col,total]=s;const xc=x0+gap*(i+0.5);let top,bot;
+    if(total){top=Math.max(v,0);bot=Math.min(v,0)}else{const a=run,b=run+v;top=Math.max(a,b);bot=Math.min(a,b);run=b}
+    const rect=el("rect",{x:xc-bw/2,y:Y(top),width:bw,height:Math.max(1,Y(bot)-Y(top)),fill:col,rx:3});svg.appendChild(rect);hover(rect,name.replace("\n"," ")+": "+fmt(v));
+    if(!total&&i<n-1){const yy=Y(run);svg.appendChild(el("line",{x1:xc+bw/2,x2:xc+gap-bw/2,y1:yy,y2:yy,stroke:axis}))}
+    svg.appendChild(el("text",{x:xc,y:Y(top)-6,"text-anchor":"middle","font-size":13,"font-weight":700,fill:ink},(v>=0?"+":"-")+fmt(Math.abs(v))));
+    name.split("\n").forEach((ln,k)=>svg.appendChild(el("text",{x:xc,y:y0+16+k*14,"text-anchor":"middle","font-size":11.5,fill:ink2},ln)))});
+  svg.appendChild(el("line",{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:axis}));
+}
+
+function drawBars(r){
+  const svg=$("bars");clear(svg);
+  const paths=[["Case",r.casePath,css("--blue")]];
+  const x0=70,x1=620,y0=300,y1=40;
+  const vals=paths.flatMap(p=>[p[1][12],p[1][24],p[1][36]]);const hi=niceMax(Math.max(...vals,1)*1.12);const mn=Math.min(...vals,0);const lo=mn<0?-niceMax(-mn*1.1):0;
+  yAxis(svg,x0,x1,y0,y1,lo,hi,4);const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1);
+  const gap=(x1-x0)/paths.length,bw=gap*0.15;const ink=css("--ink"),ink2=css("--ink2"),axis=css("--axis");
+  paths.forEach((p,i)=>{const [name,arr,col]=p;const xc=x0+gap*(i+0.5);
+    [[arr[12],-bw*1.1,0.4,"12 months"],[arr[24],0,0.7,"24 months"],[arr[36],bw*1.1,1,"36 months"]].forEach(([v,dx,op,lab])=>{
+      const rect=el("rect",{x:xc+dx-bw/2,y:Y(Math.max(v,0)),width:bw,height:Math.max(1,Math.abs(Y(v)-Y(0))),fill:col,opacity:op,rx:3});svg.appendChild(rect);hover(rect,name.replace("\n"," ")+", "+lab+": "+fmt(v));
+      svg.appendChild(el("text",{x:xc+dx,y:v>=0?Y(v)-6:Y(v)+14,"text-anchor":"middle","font-size":12.5,"font-weight":700,fill:ink},fmt(v)))});
+    name.split("\n").forEach((ln,k)=>svg.appendChild(el("text",{x:xc,y:y0+16+k*14,"text-anchor":"middle","font-size":11.5,fill:ink2},ln)))});
+  svg.appendChild(el("line",{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:axis}));
+  // legend
+  [[230,0.4,"12 months"],[150,0.7,"24 months"],[70,1,"36 months"]].forEach(([dx,op,lab])=>{svg.appendChild(el("rect",{x:x1-dx,y:8,width:12,height:12,fill:ink2,opacity:op,rx:2}));svg.appendChild(el("text",{x:x1-dx+17,y:18,"font-size":12,fill:ink2},lab))});
+}
+
+function drawCum(r,p){
+  const svg=$("cum");clear(svg);
+  const x0=70,x1=1030,y0=320,y1=30;
+  const all=r.casePath;const hi=niceMax(Math.max(...all,1)*1.08);const mn=Math.min(...all);const lo=mn<0?-niceMax(-mn*1.25):0;
+  yAxis(svg,x0,x1,y0,y1,lo,hi,5);const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1),X=m=>x0+(x1-x0)*m/36;
+  const ink=css("--ink"),ink2=css("--ink2"),axis=css("--axis");
+  svg.appendChild(el("line",{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:axis}));
+  [0,6,12,18,24,30,36].forEach(m=>svg.appendChild(el("text",{x:X(m),y:y0+18,"text-anchor":"middle","font-size":12,fill:ink2},m===0?"Month 0":m)));
+  const series=[["Case",r.casePath,css("--blue")]];
+  const labelsY=[];
+  series.forEach(([name,arr,col])=>{const d=arr.map((v,m)=>(m?"L":"M")+X(m).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
+    const path=el("path",{d,fill:"none",stroke:col,"stroke-width":2.5});svg.appendChild(path);hover(path,name+" at 36 months: "+fmt(arr[36]));
+    let ly=Y(arr[36]);for(const o of labelsY){if(Math.abs(ly-o)<30)ly=o+30}labelsY.push(ly);
+    svg.appendChild(el("text",{x:x1+10,y:ly+4,"font-size":12.5,"font-weight":700,fill:col},name+": "+fmt(arr[36])))});
+  svg.appendChild(el("text",{x:x1+10,y:Y(0)+4,"font-size":12.5,"font-weight":700,fill:ink2},"Do nothing: $0"));
+  // hardware marker
+  const m3=r.casePath[3];svg.appendChild(el("circle",{cx:X(3),cy:Y(m3),r:4,fill:css("--blue")}));
+  svg.appendChild(el("text",{x:X(3)+8,y:Y(m3)+16,"font-size":11.5,fill:ink2},"node and onboarding invoiced at acceptance"));
+  // hover crosshair
+  const vline=el("line",{x1:0,x2:0,y1:y1,y2:y0,stroke:axis,"stroke-dasharray":"3 3",opacity:0});svg.appendChild(vline);
+  svg.addEventListener("pointermove",e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const m=Math.round((q.x-x0)/(x1-x0)*36);if(m<0||m>36||q.x<x0){vline.setAttribute("opacity",0);tip.style.opacity=0;return}
+    vline.setAttribute("x1",X(m));vline.setAttribute("x2",X(m));vline.setAttribute("opacity",1);
+    tip.textContent="Month "+m+":  Case "+fmt(r.casePath[m]);tip.style.opacity=1;tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px"});
+  svg.addEventListener("pointerleave",()=>{vline.setAttribute("opacity",0);tip.style.opacity=0});
+}
+
+function drawMonth(r,p){
+  const save=r.saveFull,cost=r.y1.node+r.y1.onb+r.y1.sub,left=save-cost,max=Math.max(save,cost,1),mths=cost/Math.max(1,save);
+  const full=p.ramp>0?" at full effect":"";
+  $("moh").textContent=save<=0?"No downtime avoided at these inputs":left>=0?"Case pays for itself in one month"+full:"First-year Case cost equals "+mths.toFixed(1)+" months of avoided downtime"+full;
+  $("mon").textContent="One month of avoided downtime"+full+", against everything Case costs in the first year.";
+  const w=v=>(100*v/max)+"%";
+  const seg=(v,c,o)=>v>0?'<i style="width:'+w(v)+';background:var('+c+');opacity:'+o+'"></i>':"";
+  $("mo").innerHTML='<div class="mo"><div class="r"><span>Downtime avoided in one month</span><b>'+fmt(save)+'</b></div><div class="b">'+seg(save,"--blue",1)+'</div></div>'
+    +'<div class="mo"><div class="r"><span>Case, entire first year</span><b>'+fmt(cost)+'</b></div><div class="b">'+seg(r.y1.node,"--grey",1)+seg(r.y1.onb,"--grey",.75)+seg(r.y1.sub,"--grey",.5)+(left>0?'<span class="left">'+(left/max>.18?"+"+fmt(left):"")+'</span>':"")+'</div>'
+    +'<small>Node '+fmt(r.y1.node)+', onboarding '+fmt(r.y1.onb)+', 12 months of software '+fmt(r.y1.sub)+(left>0?'. '+fmt(left)+' left over.':'')+'</small></div>';
+}
+
+function drawTable(r,p){
+  const t=$("tbl");
+  const rows=[["Downtime cost today",fmt(r.monthly*12)+" / yr",fmt(r.monthly*24)+" / 2 yr",fmt(r.monthly*36)+" / 3 yr"],
+    ["Downtime avoided with Case ("+p.red+"%)",fmt(r.y1.avoided),fmt(r.y1.avoided+r.saveFull*12),fmt(r.y1.avoided+r.saveFull*24)],
+    ["Case cost",fmt(r.y1.node+r.y1.onb+r.y1.sub),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*12),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*24)],
+    ["Case, net benefit",fmt(r.casePath[12]),fmt(r.casePath[24]),fmt(r.casePath[36])],
+    ["Do nothing","$0","$0","$0"]];
+  t.innerHTML="<tr><th></th><th>12 months</th><th>24 months</th><th>36 months</th></tr>"+rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td>"+r[3]+"</td></tr>").join("");
+}
+
+function render(){const p=read();const r=model(p);
+  $("k0").textContent=fmt(r.monthly*12);
+  $("k1").textContent=fmt(r.casePath[36]);const hrsPay=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,p.rate);$("k1s").textContent="36 months; "+fmt(r.casePath[12])+" at 12, "+fmt(r.casePath[24])+" at 24. Year-1 cost = "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime";
+  drawMonth(r,p);drawWaterfall(r);drawBars(r);drawCum(r,p);drawTable(r,p);
+  const payM=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,r.saveFull);$("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime; at the reduction entered, that is earned back in about "+(payM<1?"the first month":payM.toFixed(1)+" months")+".";}
+ids.forEach(k=>$(k).addEventListener("input",render));
+$("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
