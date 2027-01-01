@@ -86,9 +86,9 @@ th{color:var(--ink2);font-weight:600}
     <hr>
     <details class="fold">
     <summary><h2>Case costs</h2></summary>
-    <div class="field"><label for="node">Node (hardware)<small>$ once, month 3</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
-    <div class="field"><label for="onb1">First line onboarding<small>$ once, month 3</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, month 3</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="node">Node (hardware)<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
+    <div class="field"><label for="onb1">First line onboarding<small>$ once</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, once</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
     <div class="field"><label for="sub1">Software, year 1<small>$ per month, per node</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
     <div class="field"><label for="sub2">Software, years 2–3<small>$ per month, per node</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
     <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
@@ -122,7 +122,7 @@ th{color:var(--ink2);font-weight:600}
       </div>
       <div class="chart wide">
         <h3>Cumulative net benefit, month by month</h3>
-        <p class="note">Case node and onboarding are invoiced at acceptance in month 3.</p>
+        <p class="note">Downtime avoided, less Case costs, added up each month.</p>
         <svg id="cum" viewBox="0 0 1300 380" role="img" aria-label="Cumulative net benefit over 36 months with Case"></svg>
       </div>
       <div class="chart wide">
@@ -134,7 +134,7 @@ th{color:var(--ink2);font-weight:600}
 </div>
 <div class="tip" id="tip"></div>
 
-<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); Case software is per node and covers all lines in scope on that node. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with node and onboarding in month 1; Case software is per node and covers all lines in scope on that node. <a href="/">HST Engineering, LLC</a>.</p>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -150,11 +150,11 @@ function model(p){
   const monthly=p.hrs*p.rate*p.lines;               // downtime cost per month
   const saveFull=monthly*p.red/100;
   const save=m=>p.ramp>0&&m<=p.ramp?saveFull*(m/p.ramp):saveFull;
-  const caseCost=m=>(m<=12?p.sub1:p.sub2)+(m===3?p.node+p.onb1+p.onbn*Math.max(0,p.lines-1):0);
+  const caseCost=m=>(m<=12?p.sub1:p.sub2)+(m===1?p.node+p.onb1+p.onbn*Math.max(0,p.lines-1):0);
   const cum=(f)=>{const a=[0];let s=0;for(let m=1;m<=36;m++){s+=f(m);a.push(s)}return a};
   const casePath=cum(m=>save(m)-caseCost(m));
   const y1={avoided:0,node:p.node,onb:p.onb1+p.onbn*Math.max(0,p.lines-1),sub:0};
-  for(let m=1;m<=12;m++){y1.avoided+=save(m);y1.sub+=caseCost(m)-(m===3?y1.node+y1.onb:0)}
+  for(let m=1;m<=12;m++){y1.avoided+=save(m);y1.sub+=caseCost(m)-(m===1?y1.node+y1.onb:0)}
   y1.net=y1.avoided-y1.node-y1.onb-y1.sub;
   return {monthly,saveFull,casePath,y1};
 }
@@ -223,9 +223,6 @@ function drawCum(r,p){
     let ly=Y(arr[36]);for(const o of labelsY){if(Math.abs(ly-o)<30)ly=o+30}labelsY.push(ly);
     svg.appendChild(el("text",{x:x1+10,y:ly+4,"font-size":12.5,"font-weight":700,fill:col},name+": "+fmt(arr[36])))});
   svg.appendChild(el("text",{x:x1+10,y:Y(0)+4,"font-size":12.5,"font-weight":700,fill:ink2},"Do nothing: $0"));
-  // hardware marker
-  const m3=r.casePath[3];svg.appendChild(el("circle",{cx:X(3),cy:Y(m3),r:4,fill:css("--blue")}));
-  svg.appendChild(el("text",{x:X(3)+8,y:Y(m3)+16,"font-size":11.5,fill:ink2},"node and onboarding invoiced at acceptance"));
   // hover crosshair
   const vline=el("line",{x1:0,x2:0,y1:y1,y2:y0,stroke:axis,"stroke-dasharray":"3 3",opacity:0});svg.appendChild(vline);
   svg.addEventListener("pointermove",e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const m=Math.round((q.x-x0)/(x1-x0)*36);if(m<0||m>36||q.x<x0){vline.setAttribute("opacity",0);tip.style.opacity=0;return}
