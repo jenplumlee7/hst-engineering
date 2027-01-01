@@ -22,7 +22,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 </style>
 <header>
   <h1>Case downtime economics: example production line</h1>
-  <p>Change any input and the charts follow. Case figures cover the first line. Additional lines are onboarded at engineering hours, quoted as a fixed bid before work starts.</p>
+  <p>Change any input and the charts follow. Case costs shown are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Additional lines are an estimate; each is quoted as a fixed bid before work starts.</p>
 </header>
 
 <style>
@@ -38,6 +38,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 .fold summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:4px 0}
 .fold summary::-webkit-details-marker{display:none}
 .fold summary h2{margin:0}
+.fold summary small{display:block;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px}
 .fold summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid var(--ink2);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .fold[open] summary::after{transform:rotate(-135deg)}
 .fold[open] summary{margin-bottom:10px}
@@ -73,6 +74,9 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid)}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--ink2);font-weight:600}
+.next{max-width:1500px;margin:-20px auto 24px;padding:0 32px;font-size:15px}
+.next div{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:16px 18px}
+.next a{color:var(--blue)}
 .foot{font-size:12px;color:var(--ink2);max-width:1500px;margin:0 auto;padding:0 32px 30px}
 </style>
 
@@ -85,12 +89,12 @@ th{color:var(--ink2);font-weight:600}
     <div class="field"><label for="lines">Lines in scope<small>same profile each</small></label><input id="lines" type="number" min="1" max="30" step="1" value="1"></div>
     <hr>
     <details class="fold">
-    <summary><h2>Case costs</h2></summary>
-    <div class="field"><label for="node">Node (hardware)<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
+    <summary><h2>Case costs<small>Launch customer pricing</small></h2></summary>
+    <div class="field"><label for="node">Dedicated hardware<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
     <div class="field"><label for="onb1">First line onboarding<small>$ once</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, once</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="sub1">Software, year 1<small>$ per month, per node</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
-    <div class="field"><label for="sub2">Software, years 2–3<small>$ per month, per node</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="onbn">Each additional line<small>$ onboarding, estimated</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
+    <div class="field"><label for="sub1">Software, year 1<small>$ per month</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="sub2">Software, years 2–3<small>$ per month</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
     <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
     </details>
     <hr>
@@ -121,20 +125,16 @@ th{color:var(--ink2);font-weight:600}
         <svg id="bars" viewBox="0 0 640 360" role="img" aria-label="Case net benefit at 12, 24 and 36 months"></svg>
       </div>
       <div class="chart wide">
-        <h3>Cumulative net benefit, month by month</h3>
-        <p class="note">Downtime avoided, less Case costs, added up each month.</p>
-        <svg id="cum" viewBox="0 0 1300 380" role="img" aria-label="Cumulative net benefit over 36 months with Case"></svg>
-      </div>
-      <div class="chart wide">
         <h3>Numbers</h3>
         <table id="tbl"></table>
       </div>
     </div>
   </main>
 </div>
+<div class="next"><div><b>Want to run this with your plant's numbers?</b><br>Email <!--email_off--><a href="mailto:cody@hst-eng.com">cody@hst-eng.com</a><!--/email_off--> and we'll go through it with you.</div></div>
 <div class="tip" id="tip"></div>
 
-<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with node and onboarding in month 1; Case software is per node and covers all lines in scope on that node. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot">Assumptions: savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and onboarding in month 1; Case software covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -176,7 +176,7 @@ function hover(node,text){node.addEventListener("pointerenter",e=>{tip.textConte
 
 function drawWaterfall(r){
   const svg=$("wf");clear(svg);
-  const steps=[["Downtime\navoided",r.y1.avoided,css("--blue")],["Node",-r.y1.node,css("--grey")],["Onboarding",-r.y1.onb,css("--grey")],["Software\n12 mo",-r.y1.sub,css("--grey")],["Net\n12 mo",r.y1.net,css("--navy"),true]];
+  const steps=[["Downtime\navoided",r.y1.avoided,css("--blue")],["Hardware",-r.y1.node,css("--grey")],["Onboarding",-r.y1.onb,css("--grey")],["Software\n12 mo",-r.y1.sub,css("--grey")],["Net\n12 mo",r.y1.net,css("--navy"),true]];
   const x0=70,x1=620,y0=300,y1=40;const hi=niceMax(Math.max(r.y1.avoided,1)*1.08);const lo=Math.min(0,r.y1.net*1.1);
   yAxis(svg,x0,x1,y0,y1,lo,hi,4);
   const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1);
@@ -208,28 +208,6 @@ function drawBars(r){
   [[230,0.4,"12 months"],[150,0.7,"24 months"],[70,1,"36 months"]].forEach(([dx,op,lab])=>{svg.appendChild(el("rect",{x:x1-dx,y:8,width:12,height:12,fill:ink2,opacity:op,rx:2}));svg.appendChild(el("text",{x:x1-dx+17,y:18,"font-size":12,fill:ink2},lab))});
 }
 
-function drawCum(r,p){
-  const svg=$("cum");clear(svg);
-  const x0=70,x1=1030,y0=320,y1=30;
-  const all=r.casePath;const hi=niceMax(Math.max(...all,1)*1.08);const mn=Math.min(...all);const lo=mn<0?-niceMax(-mn*1.25):0;
-  yAxis(svg,x0,x1,y0,y1,lo,hi,5);const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1),X=m=>x0+(x1-x0)*m/36;
-  const ink=css("--ink"),ink2=css("--ink2"),axis=css("--axis");
-  svg.appendChild(el("line",{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:axis}));
-  [0,6,12,18,24,30,36].forEach(m=>svg.appendChild(el("text",{x:X(m),y:y0+18,"text-anchor":"middle","font-size":12,fill:ink2},m===0?"Month 0":m)));
-  const series=[["Case",r.casePath,css("--blue")]];
-  const labelsY=[];
-  series.forEach(([name,arr,col])=>{const d=arr.map((v,m)=>(m?"L":"M")+X(m).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
-    const path=el("path",{d,fill:"none",stroke:col,"stroke-width":2.5});svg.appendChild(path);hover(path,name+" at 36 months: "+fmt(arr[36]));
-    let ly=Y(arr[36]);for(const o of labelsY){if(Math.abs(ly-o)<30)ly=o+30}labelsY.push(ly);
-    svg.appendChild(el("text",{x:x1+10,y:ly+4,"font-size":12.5,"font-weight":700,fill:col},name+": "+fmt(arr[36])))});
-  // hover crosshair
-  const vline=el("line",{x1:0,x2:0,y1:y1,y2:y0,stroke:axis,"stroke-dasharray":"3 3",opacity:0});svg.appendChild(vline);
-  svg.addEventListener("pointermove",e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const m=Math.round((q.x-x0)/(x1-x0)*36);if(m<0||m>36||q.x<x0){vline.setAttribute("opacity",0);tip.style.opacity=0;return}
-    vline.setAttribute("x1",X(m));vline.setAttribute("x2",X(m));vline.setAttribute("opacity",1);
-    tip.textContent="Month "+m+":  Case "+fmt(r.casePath[m]);tip.style.opacity=1;tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px"});
-  svg.addEventListener("pointerleave",()=>{vline.setAttribute("opacity",0);tip.style.opacity=0});
-}
-
 function drawMonth(r,p){
   const cost=r.y1.node+r.y1.onb+r.y1.sub,net=r.y1.net;
   // month (fractional) at which cumulative savings cover the whole first-year cost
@@ -238,11 +216,11 @@ function drawMonth(r,p){
   const ok=isFinite(pay),n=pay<0.1?"Under 0.1":pay.toFixed(1);
   $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":ok?"Pays for itself in <b>"+n.toLowerCase()+" months</b>":"Does not pay for itself in the first year";
   const ramped=p.ramp>0?" once ramped up":"";
-  $("mon").textContent=r.saveFull<=0?"No downtime is avoided, so there are no savings to cover the cost.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+ramped+". The entire first year of Case costs "+fmt(cost)+".";
+  $("mon").textContent=r.saveFull<=0?"No downtime is avoided, so there are no savings to cover the cost.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+ramped+". The entire first year of Case costs "+fmt(cost)+" at launch customer pricing.";
   let cells="",nums="";
   for(let m=1;m<=12;m++){const g=Math.max(0,Math.min(1,pay-(m-1)))*100;cells+='<i style="background:linear-gradient(90deg,var(--grey) '+g+'%,var(--blue) '+g+'%)"></i>';nums+="<span>"+m+"</span>"}
   $("mo").innerHTML='<div class="strip" role="img" aria-label="First 12 months of savings: the part that pays for Case, then net benefit">'+cells+nums+'</div>'
-    +'<div class="key"><div><i style="background:var(--grey)"></i><span>'+(ok?"Paying for Case: <b>"+fmt(cost)+"</b>":"Savings going toward Case: <b>"+fmt(r.y1.avoided)+"</b> of "+fmt(cost))+'<small>Node '+fmt(r.y1.node)+', onboarding '+fmt(r.y1.onb)+', 12 months of software '+fmt(r.y1.sub)+'</small></span></div>'
+    +'<div class="key"><div><i style="background:var(--grey)"></i><span>'+(ok?"Paying for Case: <b>"+fmt(cost)+"</b>":"Savings going toward Case: <b>"+fmt(r.y1.avoided)+"</b> of "+fmt(cost))+'<small>Hardware '+fmt(r.y1.node)+', onboarding '+fmt(r.y1.onb)+', 12 months of software '+fmt(r.y1.sub)+'</small></span></div>'
     +(ok?'<div><i style="background:var(--blue)"></i><span>Net benefit, year one: <b>'+fmt(net)+'</b><small>Months of savings, 1 to 12</small></span></div>':'')+'</div>';
 }
 
@@ -258,7 +236,7 @@ function drawTable(r,p){
 function render(){const p=read();const r=model(p);
   $("k0").textContent=fmt(r.monthly*12);
   $("k1").textContent=fmt(r.casePath[36]);const hrsPay=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,p.rate);$("k1s").textContent="36 months; "+fmt(r.casePath[12])+" at 12, "+fmt(r.casePath[24])+" at 24. Year-1 cost = "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime";
-  drawMonth(r,p);drawWaterfall(r);drawBars(r);drawCum(r,p);drawTable(r,p);
+  drawMonth(r,p);drawWaterfall(r);drawBars(r);drawTable(r,p);
   $("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime.";}
 ids.forEach(k=>$(k).addEventListener("input",render));
 $("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
