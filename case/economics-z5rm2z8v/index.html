@@ -51,13 +51,16 @@ hr{border:0;border-top:1px solid var(--grid);margin:14px 0}
 .chart .note{font-size:12px;color:var(--ink2);margin:0 0 6px}
 .chart svg{width:100%;height:auto;display:block}
 .wide{grid-column:1 / -1}
-.mo{margin:12px 0 14px}
-.mo .r{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;margin-bottom:5px}
-.mo .r b{font-size:16px}
-.mo .b{display:flex;gap:2px;height:38px}
-.mo .b i{display:block;border-radius:3px}
-.mo small{display:block;color:var(--ink2);font-size:12px;margin-top:5px}
-.mo .left{flex:1;border:1.5px dashed var(--blue);color:var(--blue);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border-radius:3px}
+.pay{margin:0 0 6px!important;font-size:18px!important}
+.pay b{font-size:34px;color:var(--blue);margin-right:4px}
+.say{margin:0 0 14px;font-size:15px;max-width:900px}
+.strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.strip i{height:46px;border-radius:4px}
+.strip span{text-align:center;font-size:12px;color:var(--ink2);margin-top:2px}
+.key{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 6px;font-size:13.5px}
+.key div{display:flex;gap:8px}
+.key i{flex:none;width:14px;height:14px;border-radius:3px;margin-top:2px}
+.key small{display:block;color:var(--ink2);font-size:12px}
 svg text{font-family:inherit}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:6px 8px;border-radius:6px;opacity:0;transform:translate(-50%,-120%);white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
@@ -95,8 +98,8 @@ th{color:var(--ink2);font-weight:600}
 
     <div class="charts">
       <div class="chart wide">
-        <h3 id="moh"></h3>
-        <p class="note" id="mon"></p>
+        <h3 id="moh" class="pay"></h3>
+        <p id="mon" class="say"></p>
         <div id="mo"></div>
       </div>
       <div class="chart">
@@ -224,15 +227,19 @@ function drawCum(r,p){
 }
 
 function drawMonth(r,p){
-  const save=r.saveFull,cost=r.y1.node+r.y1.onb+r.y1.sub,left=save-cost,max=Math.max(save,cost,1),mths=cost/Math.max(1,save);
-  const full=p.ramp>0?" at full effect":"";
-  $("moh").textContent=save<=0?"No payback at these inputs":(mths>12?"Over 12":mths<0.1?"Under 0.1":mths.toFixed(1))+" months - Case payback period";
-  $("mon").textContent="One month of avoided downtime"+full+", against everything Case costs in the first year.";
-  const w=v=>(100*v/max)+"%";
-  const seg=(v,c,o)=>v>0?'<i style="width:'+w(v)+';background:var('+c+');opacity:'+o+'"></i>':"";
-  $("mo").innerHTML='<div class="mo"><div class="r"><span>Downtime avoided in one month</span><b>'+fmt(save)+'</b></div><div class="b">'+seg(save,"--blue",1)+'</div></div>'
-    +'<div class="mo"><div class="r"><span>Case, entire first year</span><b>'+fmt(cost)+'</b></div><div class="b">'+seg(r.y1.node,"--grey",1)+seg(r.y1.onb,"--grey",.75)+seg(r.y1.sub,"--grey",.5)+(left>0?'<span class="left">'+(left/max>.18?"+"+fmt(left):"")+'</span>':"")+'</div>'
-    +'<small>Node '+fmt(r.y1.node)+', onboarding '+fmt(r.y1.onb)+', 12 months of software '+fmt(r.y1.sub)+(left>0?'. '+fmt(left)+' left over.':'')+'</small></div>';
+  const cost=r.y1.node+r.y1.onb+r.y1.sub,net=r.y1.net;
+  // month (fractional) at which cumulative savings cover the whole first-year cost
+  let pay=Infinity,sum=0;
+  for(let m=1;m<=12;m++){const v=p.ramp>0&&m<=p.ramp?r.saveFull*m/p.ramp:r.saveFull;if(v>0&&sum+v>=cost){pay=m-1+(cost-sum)/v;break}sum+=v}
+  const ok=isFinite(pay),n=pay<0.1?"Under 0.1":pay.toFixed(1);
+  $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":"<b>"+(ok?n:"Over 12")+" months</b> - Case payback period";
+  const rate=fmt(r.saveFull)+" of downtime avoided each month"+(p.ramp>0?" once ramped up":"");
+  $("mon").textContent=r.saveFull<=0?"No downtime is avoided, so there are no savings to cover the cost.":ok?"Case costs "+fmt(cost)+" for the entire first year. With "+rate+", it is paid off in "+n.toLowerCase()+" months. The rest of the year is net benefit.":"Case costs "+fmt(cost)+" for the entire first year. With "+rate+", the first year of savings does not cover it.";
+  let cells="",nums="";
+  for(let m=1;m<=12;m++){const g=Math.max(0,Math.min(1,pay-(m-1)))*100;cells+='<i style="background:linear-gradient(90deg,var(--grey) '+g+'%,var(--blue) '+g+'%)"></i>';nums+="<span>"+m+"</span>"}
+  $("mo").innerHTML='<div class="strip" role="img" aria-label="First 12 months of savings: the part that pays for Case, then net benefit">'+cells+nums+'</div>'
+    +'<div class="key"><div><i style="background:var(--grey)"></i><span>'+(ok?"Paying for Case: <b>"+fmt(cost)+"</b>":"Savings going toward Case: <b>"+fmt(r.y1.avoided)+"</b> of "+fmt(cost))+'<small>Node '+fmt(r.y1.node)+', onboarding '+fmt(r.y1.onb)+', 12 months of software '+fmt(r.y1.sub)+'</small></span></div>'
+    +(ok?'<div><i style="background:var(--blue)"></i><span>Net benefit, year one: <b>'+fmt(net)+'</b><small>Months of savings, 1 to 12</small></span></div>':'')+'</div>';
 }
 
 function drawTable(r,p){
@@ -249,7 +256,7 @@ function render(){const p=read();const r=model(p);
   $("k0").textContent=fmt(r.monthly*12);
   $("k1").textContent=fmt(r.casePath[36]);const hrsPay=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,p.rate);$("k1s").textContent="36 months; "+fmt(r.casePath[12])+" at 12, "+fmt(r.casePath[24])+" at 24. Year-1 cost = "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime";
   drawMonth(r,p);drawWaterfall(r);drawBars(r);drawCum(r,p);drawTable(r,p);
-  const payM=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,r.saveFull);$("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime; at the reduction entered, that is earned back in about "+(payM<1?"the first month":payM.toFixed(1)+" months")+".";}
+  $("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime.";}
 ids.forEach(k=>$(k).addEventListener("input",render));
 $("reset").addEventListener("click",()=>{ids.forEach(k=>{$(k).value=defaults[k]});render()});
 function calculate(){render();if(document.activeElement)document.activeElement.blur();
