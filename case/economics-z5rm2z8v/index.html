@@ -178,6 +178,8 @@ th{color:var(--ink2);font-weight:600}
 @media print{
 /* --u is one layout pixel: the slide scales to the printable area, whatever margins are chosen */
 :root{--u:min(100vw/1056,100vh/816)}
+/* Safari takes vw and vh from the window, not the paper, and lays letter landscape out about 990px wide */
+@supports (font:-apple-system-body){:root{--u:.92px}}
 *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{background:#fff;color:var(--ink)}
 /* the printout is one full-page slide: navy title band, cards, navy footer */
@@ -193,7 +195,7 @@ header p b{color:#fff}
 #print-inputs{display:block;flex:none;margin:calc(11*var(--u)) calc(38*var(--u)) 0;padding:calc(7*var(--u)) calc(14*var(--u)) calc(8*var(--u));background:#eef3fa;border-left:calc(4*var(--u)) solid #0B3065;font-size:calc(10.5*var(--u));line-height:1.4}
 #print-inputs h2{margin:0 0 calc(3*var(--u));font-size:calc(12*var(--u));color:#0B3065}
 #print-inputs h2 span{font-weight:400;color:var(--ink)}
-#print-inputs dl{columns:3;column-gap:calc(30*var(--u));margin:0;font-size:calc(9.2*var(--u))}
+#print-inputs dl{display:grid;grid-template:repeat(4,auto)/repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:calc(30*var(--u));margin:0;font-size:calc(9.2*var(--u))}
 #print-inputs dl div{display:flex;justify-content:space-between;gap:calc(8*var(--u));break-inside:avoid}
 #print-inputs dd{margin:0;font-weight:700;color:#0B3065}
 .wrap{display:block;flex:none;max-width:none;margin:0;padding:calc(9*var(--u)) calc(38*var(--u)) 0}
