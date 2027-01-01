@@ -22,7 +22,7 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 </style>
 <header>
   <h1>Case downtime economics: example production line</h1>
-  <p>Change any input and the charts follow. Case costs shown are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Additional lines are an estimate; each is quoted as a fixed bid before work starts.</p>
+  <p>Change any input and the charts follow. Case costs shown, including additional lines and servers, are <b>launch customer pricing</b>: introductory rates for the first plant to adopt Case. Pricing for additional lines and additional servers is estimated; each is quoted as a fixed bid before work starts.</p>
 </header>
 
 <style>
@@ -34,6 +34,8 @@ header p{margin:0;color:var(--ink2);font-size:15px;max-width:1100px}
 .field label{font-size:13.5px;color:var(--ink)}
 .field small{display:block;color:var(--ink2);font-size:11.5px}
 .hint{margin:-4px 0 12px;font-size:11.5px;color:var(--ink2)}
+.hint.fine{margin:0}
+.sized{margin:8px 0 4px;font-size:13.5px;font-weight:600}
 .field input{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--axis);border-radius:6px;background:var(--surface);color:var(--ink);text-align:right}
 .field input:focus{outline:2px solid var(--blue);border-color:transparent}
 .fold summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:4px 0}
@@ -85,6 +87,7 @@ th{color:var(--ink2);font-weight:600}
 .next div{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:16px 18px}
 .next a{color:var(--blue)}
 .foot{font-size:12px;color:var(--ink2);max-width:1500px;margin:0 auto;padding:0 32px 30px}
+@media (prefers-color-scheme:dark){.foot a{color:var(--blue)}}
 .incl{padding-bottom:12px}
 .incl ul{margin:4px 0 0;padding-left:18px}
 .incl li{margin:2px 0}
@@ -102,13 +105,17 @@ th{color:var(--ink2);font-weight:600}
     <hr>
     <details class="fold">
     <summary><h2>Case costs<small>Launch customer pricing</small></h2></summary>
-    <div class="field"><label for="node">Dedicated hardware<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
+    <div class="field"><label for="node">First server<small>$ once</small></label><input id="node" type="number" min="0" step="1000" value="50000"></div>
+    <div class="field"><label for="srvn">Each additional server<small>$ once, estimated</small></label><input id="srvn" type="number" min="0" step="1000" value="50000"></div>
     <div class="field"><label for="onb1">First line setup<small>$ once</small></label><input id="onb1" type="number" min="0" step="1000" value="10000"></div>
     <div class="field"><label for="onbn">Each additional line<small>$ setup, estimated</small></label><input id="onbn" type="number" min="0" step="1000" value="10000"></div>
-    <div class="field"><label for="sub1">Subscription, year 1<small>$ per month</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
-    <div class="field"><label for="sub2">Subscription, yrs 2–3<small>$ per month</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="sub1">First line subscription, year 1<small>$ per month</small></label><input id="sub1" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="sub2">First line subscription, yrs&nbsp;2–3<small>$ per month</small></label><input id="sub2" type="number" min="0" step="500" value="5000"></div>
+    <div class="field"><label for="subn">Each additional line subscription<small>$ per month, estimated</small></label><input id="subn" type="number" min="0" step="500" value="3000"></div>
     <div class="field"><label for="ramp">Savings ramp<small>months for Case to reach full effect</small></label><input id="ramp" type="number" min="0" max="12" step="1" value="0"></div>
     </details>
+    <p class="sized" id="sized" aria-live="polite"></p>
+    <p class="hint fine">Additional line and server prices are launch customer pricing and are estimates until quoted. Server count assumes about 10 lines per server; actual sizing depends on use.</p>
     <hr>
     <button class="btn go" id="go" type="button">Calculate</button>
     <button class="btn" id="reset" type="button">Reset to defaults</button>
@@ -154,29 +161,36 @@ th{color:var(--ink2);font-weight:600}
 <li><b>Downtime:</b> records when a line went down and came back up, and ranks problems by cost, time or count, with a CSV download.</li>
 <li><b>Library:</b> searches PDFs, scans, Office files, emails and CAD drawings, organized by line and section, with old versions kept.</li>
 </ul></div>
-<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription covers all lines in scope on the same hardware; Case costs are launch customer pricing, and additional lines are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
+<p class="foot">Assumptions: 24-hour operation, 730 hours a month; savings accrue monthly from month 1 (or ramp over the months set); costs are on an accrual basis, with hardware and setup in month 1; the Case subscription is priced per line; hardware is sized at about 10 lines per server; all Case costs are launch customer pricing; additional line and server prices are estimates until quoted. <a href="/">HST Engineering, LLC</a>.</p>
 
 <script>
 const $=id=>document.getElementById(id);
-const ids=["hrs","rate","red","lines","node","onb1","onbn","sub1","sub2","ramp"];
-const defaults={hrs:36,rate:30000,red:20,lines:1,node:50000,onb1:10000,onbn:10000,sub1:5000,sub2:5000,ramp:0};
+const ids=["hrs","rate","red","lines","node","srvn","onb1","onbn","sub1","sub2","subn","ramp"];
+const defaults={hrs:36,rate:30000,red:20,lines:1,node:50000,srvn:50000,onb1:10000,onbn:10000,sub1:5000,sub2:5000,subn:3000,ramp:0};
+const LINES_PER_SERVER=10;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(a/1e6).toFixed(a>=1e7?1:2)+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
+const full=v=>"$"+Math.round(v).toLocaleString("en-US");
+const fmtSub=v=>v%1000?full(v):fmt(v); // never round a monthly price
 const fmtAx=v=>{const a=Math.abs(v);const s=v<0?"-":"";if(a>=1e6)return s+"$"+(+(a/1e6).toFixed(1))+"M";if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";return s+"$"+Math.round(a)};
 
-function read(){const o={};for(const k of ids){o[k]=parseFloat($(k).value);if(!isFinite(o[k]))o[k]=defaults[k]}o.hrs=Math.min(MONTH_H,Math.max(0,o.hrs));return o}
+function read(){const o={};for(const k of ids){o[k]=parseFloat($(k).value);if(!isFinite(o[k]))o[k]=defaults[k]}o.hrs=Math.min(MONTH_H,Math.max(0,o.hrs));o.lines=Math.max(1,Math.round(o.lines));return o}
 
 function model(p){
   const monthly=p.hrs*p.rate*p.lines;               // downtime cost per month
   const saveFull=monthly*p.red/100;
   const save=m=>p.ramp>0&&m<=p.ramp?saveFull*(m/p.ramp):saveFull;
-  const caseCost=m=>(m<=12?p.sub1:p.sub2)+(m===1?p.node+p.onb1+p.onbn*Math.max(0,p.lines-1):0);
+  // every Case cost shown on the page comes from these totals
+  const more=p.lines-1,servers=Math.ceil(p.lines/LINES_PER_SERVER);
+  const hardware=p.node+p.srvn*(servers-1),setup=p.onb1+p.onbn*more;
+  const subY1=p.sub1+p.subn*more,subY2=p.sub2+p.subn*more; // per month, all lines
+  const caseCost=m=>(m<=12?subY1:subY2)+(m===1?hardware+setup:0);
   const cum=(f)=>{const a=[0];let s=0;for(let m=1;m<=36;m++){s+=f(m);a.push(s)}return a};
   const casePath=cum(m=>save(m)-caseCost(m));
-  const y1={avoided:0,node:p.node,onb:p.onb1+p.onbn*Math.max(0,p.lines-1),sub:0};
+  const y1={avoided:0,node:hardware,onb:setup,sub:0};
   for(let m=1;m<=12;m++){y1.avoided+=save(m);y1.sub+=caseCost(m)-(m===1?y1.node+y1.onb:0)}
   y1.net=y1.avoided-y1.node-y1.onb-y1.sub;
-  return {monthly,saveFull,casePath,y1};
+  return {monthly,saveFull,casePath,y1,servers,subY1,subY2};
 }
 
 // ---------- SVG helpers ----------
@@ -229,14 +243,14 @@ function drawBars(r){
 }
 
 function drawMonth(r,p){
-  const up=r.y1.node+r.y1.onb,sub=p.sub1,net=r.y1.net;
+  const up=r.y1.node+r.y1.onb,sub=r.subY1,net=r.y1.net;
   const save=m=>p.ramp>0&&m<=p.ramp?r.saveFull*m/p.ramp:r.saveFull;
   // payback: when cumulative savings cover the one-time costs plus software to date
   let pay=Infinity,bal=-up;
   for(let m=1;m<=12;m++){const d=save(m)-sub;if(d>0&&bal+d>=0){pay=m-1+Math.max(0,-bal)/d;break}bal+=d}
   const ok=isFinite(pay),n=pay<0.1?"under 0.1":pay.toFixed(1);
   $("moh").innerHTML=r.saveFull<=0?"No payback at these inputs":ok?"Pays for itself in <b>"+n+" months</b>":"Does not pay for itself in the first year";
-  $("mon").textContent=(r.saveFull<=0?"No downtime is avoided at these inputs.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+(p.ramp>0?" once ramped up":"")+".")+"\nUpfront cost: "+fmt(r.y1.node)+" hardware, "+fmt(r.y1.onb)+" setup. Subscription*: "+fmt(sub)+" a month.";
+  $("mon").textContent=(r.saveFull<=0?"No downtime is avoided at these inputs.":"Case avoids "+fmt(r.saveFull)+" of downtime a month"+(p.ramp>0?" once ramped up":"")+".")+"\nUpfront cost: "+fmt(r.y1.node)+" hardware, "+fmt(r.y1.onb)+" setup. Subscription*: "+fmtSub(sub)+" a month.";
   // each column is one month of savings, split into what pays for Case and what is left
   let cells="",nums="",owedUp=up,owedSub=0;const H=v=>r.saveFull>0?100*v/r.saveFull:0;
   const bar=(v,c)=>v>0?'<i class="'+c+'" style="height:'+H(v)+'%"></i>':"";
@@ -244,14 +258,14 @@ function drawMonth(r,p){
     cells+='<div class="col">'+bar(v-a-b,"net")+bar(b,"up")+bar(a,"sub")+'</div>';nums+="<span>"+m+"</span>"}
   const key=(c,t,v,x)=>'<div><i class="'+c+'"></i><span>'+t+': <b>'+fmt(v)+'</b><small>'+x+'</small></span></div>';
   $("mo").innerHTML='<div class="strip" role="img" aria-label="Savings in each of the first 12 months, split into Case costs and net benefit">'+cells+nums+'</div>'
-    +'<div class="key">'+key("net","Net benefit, year one",net,"Downtime avoided, less Case costs")+key("up","Hardware and setup",up,"Once, in month 1")+key("sub","Subscription, year one",r.y1.sub,fmt(sub)+" a month for 12 months")+'</div>';
+    +'<div class="key">'+key("net","Net benefit, year one",net,"Downtime avoided, less Case costs")+key("up","Hardware and setup",up,"Once, in month 1")+key("sub","Subscription, year one",r.y1.sub,fmtSub(sub)+" a month for 12 months")+'</div>';
 }
 
 function drawTable(r,p){
   const t=$("tbl");
   const rows=[["Downtime cost today",fmt(r.monthly*12)+" / yr",fmt(r.monthly*24)+" / 2 yr",fmt(r.monthly*36)+" / 3 yr"],
     ["Downtime avoided with Case ("+p.red+"%)",fmt(r.y1.avoided),fmt(r.y1.avoided+r.saveFull*12),fmt(r.y1.avoided+r.saveFull*24)],
-    ["Case cost",fmt(r.y1.node+r.y1.onb+r.y1.sub),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*12),fmt(r.y1.node+r.y1.onb+r.y1.sub+p.sub2*24)],
+    ["Case cost",fmt(r.y1.node+r.y1.onb+r.y1.sub),fmt(r.y1.node+r.y1.onb+r.y1.sub+r.subY2*12),fmt(r.y1.node+r.y1.onb+r.y1.sub+r.subY2*24)],
     ["Case, net benefit",fmt(r.casePath[12]),fmt(r.casePath[24]),fmt(r.casePath[36])]];
   t.innerHTML="<tr><th></th><th>12 months</th><th>24 months</th><th>36 months</th></tr>"+rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td>"+r[3]+"</td></tr>").join("");
 }
@@ -259,6 +273,7 @@ function drawTable(r,p){
 function render(){const p=read();const r=model(p);
   $("k0").textContent=fmt(r.monthly*12);
   $("k1").textContent=fmt(r.casePath[36]);const hrsPay=(r.y1.node+r.y1.onb+r.y1.sub)/Math.max(1,p.rate);$("k1s").textContent="36 months; "+fmt(r.casePath[12])+" at 12, "+fmt(r.casePath[24])+" at 24. Year-1 cost = "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime";
+  $("sized").textContent=p.lines+(p.lines===1?" line: ":" lines: ")+r.servers+(r.servers===1?" server, ":" servers, ")+full(r.subY1)+" a month"+(r.subY2!==r.subY1?" in year 1, then "+full(r.subY2):"");
   drawMonth(r,p);drawWaterfall(r);drawBars(r);drawTable(r,p);
   $("wfnote").textContent="Downtime avoided, less Case costs, equals net benefit. Year-1 Case cost equals "+(hrsPay<10?hrsPay.toFixed(1):Math.round(hrsPay))+" hours of avoided downtime.";}
 // availability and downtime are two views of the same number: 24 h/day = 730 h/month
